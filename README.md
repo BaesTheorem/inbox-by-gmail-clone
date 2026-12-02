@@ -65,6 +65,11 @@ uv pip install --python .venv/bin/python flask google-auth google-auth-oauthlib 
 `AuthorizedSession` (no google-api-python-client/httplib2, which keeps RAM ~276MB total,
 ~2.3x lighter than Chrome).
 
+The launchd job `com.exobrain.inbox-server` runs from its own `.venv-server`, built from the
+`# /// script` block in `app.py` by the harness wrapper `run-script-venv`. A `uv run --script`
+daemon holds a lock on `~/.cache/uv` for its whole life, which blocked the weekly cache prune.
+`uv run --script app.py` still works for a hand start.
+
 ## Run
 - **Native desktop app (default):** double-click `/Applications/Inbox.app` → native macOS
   **WKWebView** window (system WebKit, no Chromium). Starts the server in-process; quitting

@@ -24,3 +24,6 @@ android/keystore/
 android/keystore.properties
 android/client.properties
 android/.kotlin/
+
+# Daemon venv built by the harness run-script-venv wrapper (Inbox.app keeps .venv)
+.venv-server/
