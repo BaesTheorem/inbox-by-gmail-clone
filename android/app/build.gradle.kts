@@ -30,6 +30,10 @@ android {
     // but Bundling.kt/Mime.kt pull in android.util.Base64 at class level.
     testOptions { unitTests.isReturnDefaultValues = true }
 
+    // shared/linkify.js ships as an asset: the reader inlines it so bare URLs in
+    // a body become links. One copy serves the Mac, iOS and Android readers.
+    sourceSets { getByName("main") { assets.srcDir("../../shared") } }
+
     defaultConfig {
         applicationId = "com.baestheorem.inbox"
         minSdk = 26

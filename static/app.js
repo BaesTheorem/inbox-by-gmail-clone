@@ -887,7 +887,13 @@ function renderMsgBody(mb, m, forceImages, showQuoted) {
   // a long thread from dragging its entire nested history along behind it.
   const visible = m.html || "";
   const htmlContent = showQuoted ? visible + (m.quotedHtml || "") : visible;
-  if (!htmlContent) { mb.textContent = m.text || "(no content)"; return; }
+  if (!htmlContent) {
+    mb.textContent = m.text || "(no content)";
+    // This text sits in the app's own document, so a link needs an explicit
+    // _blank target to reach pywebview's open-in-browser path.
+    if (window.inboxLinkify) inboxLinkify(mb, { target: "_blank" });
+    return;
+  }
   const blocked = STATE.imageBlock && !forceImages;
   if (blocked && HAS_REMOTE_IMG.test(htmlContent)) {
     const banner = document.createElement("div");
@@ -921,6 +927,9 @@ function renderMsgBody(mb, m, forceImages, showQuoted) {
       try {
         const doc = f.contentDocument || (f.contentWindow && f.contentWindow.document);
         if (doc && doc.body && (doc.URL === "about:srcdoc" || doc.body.children.length > 0)) {
+          // Bare URLs in the body become links first (shared/linkify.js), so the
+          // target strip and the BASE_BLANK routing cover them like any other link.
+          if (window.inboxLinkify) window.inboxLinkify(doc.body);
           sizeFrame(f, doc);
           stripIframeLinkTargets(doc);
           // Images and webfonts land after the first measurement, and each one that lands

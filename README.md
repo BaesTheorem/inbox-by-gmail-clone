@@ -19,6 +19,7 @@ components, interactions, and history).
 ## Architecture
 - **Backend:** `app.py`: Flask + Gmail API (`uv run --script`, deps inline via PEP 723).
 - **Frontend:** `templates/index.html` + `static/{style.css,app.js}`: vanilla SPA styled to the Inbox spec.
+- **Shared reader script:** `shared/linkify.js` makes bare URLs and email addresses in a message body into links, as Gmail does. The Mac reader loads it from `/shared/linkify.js`, iOS bundles it as a resource, and Android merges it as an asset. Edit only this copy. `tests/test_linkify.py` runs it in headless Chromium (`LINKIFY_ENGINE=webkit` for WebKit).
 - **Launcher:** `/Applications/Inbox.app`: starts the server, opens the browser, and handles `inboxclone://` deep links.
 - **Port:** `http://127.0.0.1:5008`
 

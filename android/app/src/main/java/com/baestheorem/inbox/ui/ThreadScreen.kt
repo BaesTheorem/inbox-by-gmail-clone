@@ -392,6 +392,10 @@ private fun ThreadWebView(store: MailStore, detail: ThreadDetail, onOriginal: (S
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val loadedId = remember { mutableStateOf<String?>(null) }
+    val linkifyJs = remember {
+        runCatching { context.assets.open("linkify.js").bufferedReader().use { it.readText() } }
+            .getOrDefault("")
+    }
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { ctx ->
@@ -457,7 +461,7 @@ private fun ThreadWebView(store: MailStore, detail: ThreadDetail, onOriginal: (S
                 loadedId.value = detail.id
                 web.loadDataWithBaseURL(
                     "https://mail.google.com/",
-                    buildThreadHtml(detail),
+                    buildThreadHtml(detail, linkifyJs),
                     "text/html",
                     "utf-8",
                     null,

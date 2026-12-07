@@ -59,7 +59,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 log = logging.getLogger("inbox")
 
 import requests
-from flask import Flask, Response, jsonify, redirect, render_template, request
+from flask import Flask, Response, jsonify, redirect, render_template, request, send_from_directory
 from google.auth.transport.requests import AuthorizedSession, Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -2579,6 +2579,12 @@ def open_thread_route(thread_id):
     except Exception:
         return redirect(gmail_fallback)
     return render_template("index.html", open_thread=thread_id)
+
+
+@app.route("/shared/<path:name>")
+def shared_file(name):
+    """Scripts shared with the iOS and Android readers (shared/linkify.js)."""
+    return send_from_directory(os.path.join(HERE, "shared"), name)
 
 
 # ----------------------------------------------------------------------------

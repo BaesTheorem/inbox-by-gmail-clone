@@ -59,7 +59,11 @@ private fun shortRecipients(to: String): String =
         .joinToString(", ")
         .take(80)
 
-fun buildThreadHtml(d: ThreadDetail): String {
+/**
+ * [linkifyJs] is shared/linkify.js (an app asset). It turns bare URLs and
+ * addresses in each body into links, as Gmail does; an empty string skips it.
+ */
+fun buildThreadHtml(d: ThreadDetail, linkifyJs: String = ""): String {
     val cards = StringBuilder()
     d.messages.forEachIndexed { i, m ->
         val bodyHtml = if (m.html.isEmpty()) {
@@ -112,6 +116,9 @@ fun buildThreadHtml(d: ThreadDetail): String {
         <script>function tg(id){var e=document.getElementById(id);
         e.style.display=e.style.display==='none'?'block':'none';}
         function det(b,id){tg(id);b.classList.toggle('open');}</script>
+        <script>${linkifyJs.replace("</script", "<\\/script")}
+        if(window.inboxLinkify)document.querySelectorAll('.body,.quoted')
+        .forEach(function(e){inboxLinkify(e);});</script>
         </body></html>
     """.trimIndent()
 }
