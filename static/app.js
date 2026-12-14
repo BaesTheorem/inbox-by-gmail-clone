@@ -1844,7 +1844,9 @@ function editorPaste(e, el) {
   // A URL pasted over selected text links that text, instead of replacing it.
   const sel = window.getSelection();
   const bare = text.trim();
-  if (!html && /^(?:https?:\/\/|www\.)\S+$/i.test(bare) && sel && !sel.isCollapsed && !String(sel).includes("\n")) {
+  // Decided on the plain text alone: a URL copied from a browser or a chat app also
+  // carries an HTML flavor, and that must not turn the paste back into a replace.
+  if (/^(?:https?:\/\/|www\.)\S+$/i.test(bare) && sel && !sel.isCollapsed && !String(sel).includes("\n")) {
     document.execCommand("createLink", false, hrefFor(trimUrl(bare)));
     return;
   }
@@ -1949,6 +1951,7 @@ EDITOR_IDS.forEach((id) => {
       if (k === "b" || k === "i" || k === "u") {
         e.preventDefault();
         document.execCommand({ b: "bold", i: "italic", u: "underline" }[k], false, null);
+        syncToolbar(el);
         return;
       }
       if (e.shiftKey && (k === "7" || k === "8")) {
@@ -2097,6 +2100,7 @@ document.querySelectorAll(".compose-toolbar [data-cmd]").forEach((b) => {
     e.preventDefault();
     const ed = editorForToolbar(b);
     document.execCommand(b.dataset.cmd, false, null);
+    syncToolbar(ed);
     if (ed) ed.dispatchEvent(new Event("input", { bubbles: true })); // autosave sees it
   });
 });
@@ -2107,11 +2111,10 @@ document.querySelectorAll(".tb-link").forEach((b) => {
     if (ed) openLinkPop(ed, currentLinkAtCaret(ed));
   });
 });
-// Keep the toolbar buttons lit for whatever the caret is sitting in.
-document.addEventListener("selectionchange", () => {
-  const sel = window.getSelection();
-  const node = sel && sel.anchorNode;
-  const ed = node && EDITOR_IDS.map((i) => document.getElementById(i)).find((e) => e && e.contains(node));
+// Keep the toolbar buttons lit for whatever the caret is sitting in. A format toggled
+// at a bare caret changes only the typing style: the selection does not move, so no
+// selectionchange fires, and each place that runs a command must call this itself.
+function syncToolbar(ed) {
   if (!ed) return;
   const bar = (ed.closest(".reader-reply, .compose-card, .settings-card, .set-field") || document).querySelector(".compose-toolbar");
   if (!bar) return;
@@ -2120,6 +2123,11 @@ document.addEventListener("selectionchange", () => {
     try { on = document.queryCommandState(b.dataset.cmd); } catch (e) {}
     b.classList.toggle("on", !!on);
   });
+}
+document.addEventListener("selectionchange", () => {
+  const sel = window.getSelection();
+  const node = sel && sel.anchorNode;
+  syncToolbar(node && EDITOR_IDS.map((i) => document.getElementById(i)).find((e) => e && e.contains(node)));
 });
 // Attachment chips, keyed by STATE field + list container
 function renderChips(key, sel) {
