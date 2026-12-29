@@ -3665,6 +3665,32 @@ def api_to_things():
         return jsonify({"error": str(e), "url": things}), 500
 
 
+MIST_CONSOLE = f"http://127.0.0.1:{os.environ.get('MIST_CONSOLE_PORT', '5014')}"
+MIST_CONSOLE_BUNDLE = "com.exobrain.mist-console"
+
+
+@app.route("/api/to_mist", methods=["POST"])
+def api_to_mist():
+    """Send to MIST: open a new chat in the MIST Console about this thread.
+    The Console writes the first message (its POST /mail/chat): the thread id,
+    what the list showed, and an instruction to read the whole thread. Then
+    the Console comes to the front on that chat."""
+    d = request.get_json(silent=True) or {}
+    body = {"threadId": str(d.get("threadId") or ""), "focus": True}
+    for key in ("subject", "sender", "snippet"):
+        if isinstance(d.get(key), str):
+            body[key] = d[key]
+    try:
+        r = requests.post(f"{MIST_CONSOLE}/mail/chat", json=body, timeout=5)
+        out = r.json()
+    except (requests.RequestException, ValueError):
+        return jsonify({"error": "MIST Console not reachable"}), 502
+    if not out.get("ok"):
+        return jsonify({"error": out.get("error") or "MIST Console refused the thread"}), 502
+    subprocess.run(["open", "-b", MIST_CONSOLE_BUNDLE], check=False)
+    return jsonify({"ok": True, "sid": out.get("sid")})
+
+
 @app.route("/api/doc_links", methods=["POST"])
 def api_doc_links():
     """Extract shared Google Docs/Drive links for a batch of messages so the inbox can

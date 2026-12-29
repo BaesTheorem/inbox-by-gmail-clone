@@ -131,6 +131,7 @@ function cardEl(row) {
     ? `<div class="actions">
       <button class="icon-btn act-restore" title="Move back to Inbox"><i class="material-icons">move_to_inbox</i></button>
       <button class="icon-btn act-things" title="Send to Things 3"><img class="things-icon" src="/static/things-icon.png?v=37" alt="Send to Things 3"></button>
+      <button class="icon-btn act-mist" title="Send to MIST"><img class="things-icon" src="/static/mist-icon.png?v=1" alt="Send to MIST"></button>
     </div>`
     : `<div class="actions">
       <button class="icon-btn act-pin" title="Pin"><i class="material-icons">push_pin</i></button>
@@ -139,6 +140,7 @@ function cardEl(row) {
       <button class="icon-btn act-spam" title="Report spam"><i class="material-icons">report</i></button>
       <button class="icon-btn act-done" title="Done"><i class="material-icons" style="color:var(--done-green)">playlist_add_check</i></button>
       <button class="icon-btn act-things" title="Send to Things 3"><img class="things-icon" src="/static/things-icon.png?v=37" alt="Send to Things 3"></button>
+      <button class="icon-btn act-mist" title="Send to MIST"><img class="things-icon" src="/static/mist-icon.png?v=1" alt="Send to MIST"></button>
     </div>`;
   const attHtml = (row.attachments || []).length
     ? `<div class="chips">${row.attachments.map((a, i) => `<span class="chip att-chip" data-ai="${i}" title="${esc(a.filename)}"><i class="material-icons">${a.drive ? "description" : "attach_file"}</i>${esc(a.filename)}</span>`).join("")}</div>`
@@ -180,6 +182,7 @@ function cardEl(row) {
   wire(".act-label", (e) => { e.stopPropagation(); openRelabel(e.currentTarget, row); });
   wire(".act-spam", (e) => { e.stopPropagation(); doSpam(row); });
   wire(".act-things", (e) => { e.stopPropagation(); doThings(row); });
+  wire(".act-mist", (e) => { e.stopPropagation(); doMist({ threadId: row.id, subject: row.subject, sender: row.sender, snippet: row.snippet }); });
   wire(".act-restore", (e) => { e.stopPropagation(); doRestore(row); });
   const ul = el.querySelector(".unsub-link");
   if (ul) ul.onclick = (e) => { e.stopPropagation(); doUnsub(row.messageId, ul, row.sender); };
@@ -641,6 +644,12 @@ async function doThings(row) {
   const r = await post("/api/to_things", { threadId: row.id, title: row.subject, sender: row.sender, snippet: row.snippet });
   if (r.ok) toast("Sent to Things 3", async () => { await post("/api/undo_things", { threadId: row.id }); toast("Removed from Things 3"); });
   else toast("Things 3 not reachable");
+}
+// Send to MIST: the server asks the MIST Console for a new chat about this thread,
+// and the Console comes to the front on it.
+async function doMist(t) {
+  const r = await post("/api/to_mist", t);
+  toast(r.ok ? "Sent to MIST" : (r.error || "MIST Console not reachable"));
 }
 // Move a thread out of Done and back to the Inbox (Done-view per-card action).
 async function doRestore(row) {
@@ -1148,6 +1157,12 @@ $("#readerThings").onclick = async () => {
   const first = t?.messages?.[0] || {};
   const res = await post("/api/to_things", { threadId: r.dataset.tid, title: r.dataset.subject, sender: first.sender || "", snippet: (first.text || "").slice(0, 140) });
   toast(res.ok ? "Sent to Things 3" : "Things 3 not reachable");
+};
+$("#readerMist").onclick = () => {
+  const r = $("#reader");
+  const t = STATE.threadCache[r.dataset.tid];
+  const first = t?.messages?.[0] || {};
+  doMist({ threadId: r.dataset.tid, subject: r.dataset.subject, sender: first.sender || "", snippet: (first.text || "").slice(0, 140) });
 };
 // Unified handling of /api/send responses (immediate, undo-window, or scheduled).
 function handleSendResult(res) {

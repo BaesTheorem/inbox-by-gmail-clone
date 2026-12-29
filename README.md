@@ -42,6 +42,15 @@ The note's backlink is `inboxclone://thread/<threadId>?gmail=<gmail permalink>`.
 Tapping it in Things launches **Inbox.app** (starting the server if needed) and reopens
 the exact thread; if the clone can't serve it, it falls back to the Gmail web permalink.
 
+## Send to MIST
+Next to Send to Things, each card and the reader toolbar have a **Send to MIST** button.
+It needs the [MIST Console](https://github.com/BaesTheorem/mist-console) on the same Mac.
+`POST /api/to_mist` passes the thread id, subject, sender and snippet to the Console's
+`POST /mail/chat` (port 5014, or `MIST_CONSOLE_PORT`). The Console opens a new chat that
+tells MIST to read the thread, then comes to the front. No mail body leaves the app: MIST
+reads the thread through her own Gmail access. If the Console is not running, the button
+shows "MIST Console not reachable".
+
 ## Credentials (GITIGNORED, must be rebuilt on a fresh clone)
 This repo intentionally ships **no credentials**. To run:
 1. Google Cloud Console → create a project → enable the **Gmail API**.
