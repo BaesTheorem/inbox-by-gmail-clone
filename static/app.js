@@ -131,7 +131,7 @@ function cardEl(row) {
     ? `<div class="actions">
       <button class="icon-btn act-restore" title="Move back to Inbox"><i class="material-icons">move_to_inbox</i></button>
       <button class="icon-btn act-things" title="Send to Things 3"><img class="things-icon" src="/static/things-icon.png?v=37" alt="Send to Things 3"></button>
-      <button class="icon-btn act-mist" title="Send to MIST"><img class="things-icon" src="/static/mist-icon.png?v=1" alt="Send to MIST"></button>
+      <button class="icon-btn act-mist" title="Send to MIST"><img class="things-icon" src="/static/mist-icon-2.png" alt="Send to MIST"></button>
     </div>`
     : `<div class="actions">
       <button class="icon-btn act-pin" title="Pin"><i class="material-icons">push_pin</i></button>
@@ -140,7 +140,7 @@ function cardEl(row) {
       <button class="icon-btn act-spam" title="Report spam"><i class="material-icons">report</i></button>
       <button class="icon-btn act-done" title="Done"><i class="material-icons" style="color:var(--done-green)">playlist_add_check</i></button>
       <button class="icon-btn act-things" title="Send to Things 3"><img class="things-icon" src="/static/things-icon.png?v=37" alt="Send to Things 3"></button>
-      <button class="icon-btn act-mist" title="Send to MIST"><img class="things-icon" src="/static/mist-icon.png?v=1" alt="Send to MIST"></button>
+      <button class="icon-btn act-mist" title="Send to MIST"><img class="things-icon" src="/static/mist-icon-2.png" alt="Send to MIST"></button>
     </div>`;
   const attHtml = (row.attachments || []).length
     ? `<div class="chips">${row.attachments.map((a, i) => `<span class="chip att-chip" data-ai="${i}" title="${esc(a.filename)}"><i class="material-icons">${a.drive ? "description" : "attach_file"}</i>${esc(a.filename)}</span>`).join("")}</div>`
