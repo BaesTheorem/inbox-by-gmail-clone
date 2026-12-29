@@ -923,7 +923,11 @@ function renderMsgBody(mb, m, forceImages, showQuoted) {
   // click reaches pywebview's createWebView handler, which opens it in the real browser.
   // No popup window ever appears: pywebview intercepts and returns nil. Email JS still
   // can't open windows — that needs allow-scripts, which we never grant.
-  f.setAttribute("sandbox", "allow-same-origin allow-popups");
+  // allow-popups-to-escape-sandbox is for the app in a browser tab (no pywebview): there
+  // the _blank click opens a real tab, and a tab opened from a sandboxed frame inherits
+  // the sandbox, so the destination site runs with scripts off and shows its "JavaScript
+  // is disabled" page. With this flag the new tab is a normal one.
+  f.setAttribute("sandbox", "allow-same-origin allow-popups allow-popups-to-escape-sandbox");
   f.style.width = "100%";
   f.style.minHeight = "120px";
   // Once the email DOM is reachable, size the frame to its content and strip explicit link
