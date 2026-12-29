@@ -393,16 +393,22 @@ def _request(method, path, tries=6, **kw):
     raise ValueError(f"_request needs tries >= 1, got {tries}")
 
 
+def _json(r):
+    # Gmail answers 204 with no body where a list is empty (settings/filters on an
+    # account with no filter), so an empty body is an empty object.
+    return r.json() if r.content else {}
+
+
 def gget(path, **params):
-    return _request("GET", path, params=(params or None)).json()
+    return _json(_request("GET", path, params=(params or None)))
 
 
 def gpost(path, json=None):
-    return _request("POST", path, json=json).json()
+    return _json(_request("POST", path, json=json))
 
 
 def gput(path, json=None):
-    return _request("PUT", path, json=json).json()
+    return _json(_request("PUT", path, json=json))
 
 
 def gdelete(path):
@@ -1274,13 +1280,26 @@ def ensure_bundle_label(bundle):
 def ensure_filter(sender, label_id):
     """Create a Gmail filter so future mail from sender gets label_id. Returns True if created."""
     existing = gget("/settings/filters").get("filter", [])
+    stale = []
     for f in existing:
         crit = f.get("criteria", {})
         act = f.get("action", {})
-        if crit.get("from", "").lower() == sender.lower() and label_id in (act.get("addLabelIds") or []):
+        if crit.get("from", "").lower() != sender.lower():
+            continue
+        added = act.get("addLabelIds") or []
+        if label_id in added:
             return False
+        # A filter this app made for the same sender and a different bundle: with both
+        # in place new mail gets two Bundle labels and lands in either one. Only a
+        # filter of exactly our shape goes, because a delete removes the whole filter.
+        with _bundle_lock:
+            ours = len(added) == 1 and added[0] in _bundle_label_by_id
+        if ours and set(crit) == {"from"} and set(act) == {"addLabelIds"}:
+            stale.append(f["id"])
     body = {"criteria": {"from": sender}, "action": {"addLabelIds": [label_id]}}
     gpost("/settings/filters", json=body)
+    for fid in stale:
+        gdelete("/settings/filters/" + fid)
     return True
 
 
@@ -3073,12 +3092,19 @@ def api_relabel():
         # move: add the target Bundle/* label, strip any other Bundle/* labels
         remove = [lid for lid in _bundle_label_by_id if lid != target_id]
         modify_thread(tid, add=[target_id], remove=remove or None)
-        created_filter = False
-        if apply_future and sender:
-            created_filter = ensure_filter(sender, target_id)
-        return jsonify({"ok": True, "bundle": bundle, "filtered": created_filter})
     except Exception as e:
         return _error_response(e)
+    # The thread is moved at this point. A filter that fails must not report the
+    # move as failed, and the page must say that future mail is not covered.
+    out = {"ok": True, "bundle": bundle, "filtered": False, "future": False}
+    if apply_future and sender:
+        try:
+            out["filtered"] = ensure_filter(sender, target_id)
+            out["future"] = True
+        except Exception as e:
+            log.warning("relabel: filter for future mail failed: %s", e)
+            out["filterError"] = str(e)[:200]
+    return jsonify(out)
 
 
 def _addy_encode_to(addr_str, alias):

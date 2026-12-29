@@ -792,7 +792,9 @@ async function commitRelabel(bundle) {
     threadId: relabelTarget.id, bundle, sender: relabelTarget.senderEmail || "", applyFuture: future,
   });
   if (res.ok) {
-    toast(future && res.filtered ? `Moved to ${bundle} · future mail too` : `Moved to ${bundle}`);
+    toast(res.filterError ? `Moved to ${bundle}, but the rule for future mail failed`
+      : res.future ? `Moved to ${bundle} · future mail too`
+      : future ? `Moved to ${bundle} (no sender address, so no rule for future mail)` : `Moved to ${bundle}`);
     STATE.inboxCache = null;
     afterTriage();
   } else {
