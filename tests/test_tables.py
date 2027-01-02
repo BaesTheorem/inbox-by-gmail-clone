@@ -88,6 +88,22 @@ class Markup(unittest.TestCase):
         self.assertTrue(all(c["bg"] for c in d["cells"][0]))
 
 
+class Wire(unittest.TestCase):
+    def test_colours_leave_as_hex_and_typed_text_is_kept(self):
+        out = js("""
+          ed.innerHTML = ""; ed.focus();
+          document.execCommand("insertHTML", false, InboxTables.html(1, 1, true, () => "rgb(1, 2, 3)"));
+          return InboxTables.wireHtml(ed.innerHTML);""")
+        self.assertIn("#bdbdbd", out)
+        self.assertIn("#f1f3f4", out)
+        self.assertEqual(out.count("rgb("), 1)
+        self.assertIn(">rgb(1, 2, 3)<", out)
+
+    def test_a_body_with_no_rgb_is_returned_as_is(self):
+        self.assertEqual(js('return InboxTables.wireHtml("<div style=\\"color:#111\\">a &amp; b</div>");'),
+                         '<div style="color:#111">a &amp; b</div>')
+
+
 class Paste(unittest.TestCase):
     def test_a_bare_pasted_table_gets_borders(self):
         d = js('box.innerHTML = InboxTables.normalizeHtml("<p>x</p><table class=\\"md\\"><tr><th>A</th></tr><tr><td>1</td></tr></table>");'

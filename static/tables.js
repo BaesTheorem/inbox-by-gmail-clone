@@ -181,8 +181,24 @@
     return out.join("");
   }
 
+  // The editor gives back every colour as rgb(), whatever went in. Outlook's Word
+  // renderer drops a declaration with rgb() in it, so the body goes out with hex.
+  // Only style attributes change: "rgb(1, 2, 3)" typed as text stays as typed.
+  function wireHtml(h) {
+    if (!/rgb\(/i.test(h)) return h;
+    const d = document.createElement("div");
+    d.innerHTML = h;
+    d.querySelectorAll("[style]").forEach((el) => {
+      const st = el.getAttribute("style");
+      const out = st.replace(/rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)/gi,
+        (_m, r, g, b) => "#" + [r, g, b].map((n) => Math.min(255, +n).toString(16).padStart(2, "0")).join(""));
+      if (out !== st) el.setAttribute("style", out);
+    });
+    return d.innerHTML;
+  }
+
   root.InboxTables = {
-    html, normalize, normalizeHtml, isBare,
+    html, normalize, normalizeHtml, isBare, wireHtml,
     addRow, addCol, delRow, delCol, toggleHeader, nextCell,
     markdownToHtml,
   };

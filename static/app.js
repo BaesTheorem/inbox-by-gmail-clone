@@ -1393,7 +1393,7 @@ async function sendReply() {
   if (R.cc.length) fd.append("cc", rcptJoin(R.cc));
   if (R.bcc.length) fd.append("bcc", rcptJoin(R.bcc));
   fd.append("subject", subj);
-  fd.append("html", box.innerHTML);
+  fd.append("html", InboxTables.wireHtml(box.innerHTML));
   fd.append("text", box.innerText);
   fd.append("threadId", r.dataset.tid);
   fd.append("inReplyTo", r.dataset.rfc);
@@ -1445,7 +1445,7 @@ async function saveReplyDraftNow() {
     r = await post("/api/save_draft", {
       to: rcptJoin(STATE.reply.to), cc: rcptJoin(STATE.reply.cc) || null,
       bcc: rcptJoin(STATE.reply.bcc) || null, subject: replySubject(),
-      html: $("#replyBox").innerHTML, body: $("#replyBox").innerText,
+      html: InboxTables.wireHtml($("#replyBox").innerHTML), body: $("#replyBox").innerText,
       threadId: r0.dataset.tid, inReplyTo: r0.dataset.rfc || null,
       references: r0.dataset.rfcChain || null,
       draftId: STATE.replyDraftId || null,
@@ -1603,7 +1603,7 @@ async function saveDraftNow() {
   try {
     r = await post("/api/save_draft", {
       to: $("#cTo").value, subject: $("#cSubject").value,
-      html: $("#cBody").innerHTML, body: $("#cBody").innerText,
+      html: InboxTables.wireHtml($("#cBody").innerHTML), body: $("#cBody").innerText,
       cc: $("#cCc").value || null, bcc: $("#cBcc").value || null,
       draftId: STATE.composeDraftId || null,
       keepAttachments: draftFileNames(STATE.attachments),
@@ -1664,7 +1664,7 @@ async function doComposeSend(sendAt) {
   if ($("#cCc").value.trim()) fd.append("cc", $("#cCc").value.trim());
   if ($("#cBcc").value.trim()) fd.append("bcc", $("#cBcc").value.trim());
   fd.append("subject", $("#cSubject").value);
-  fd.append("html", $("#cBody").innerHTML);
+  fd.append("html", InboxTables.wireHtml($("#cBody").innerHTML));
   fd.append("text", $("#cBody").innerText);
   if (STATE.composeDraftId) fd.append("draftId", STATE.composeDraftId);
   const fromAlias = $("#cFrom") && $("#cFrom").value;
