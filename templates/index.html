@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="/static/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=62">
+<link rel="stylesheet" href="/static/style.css?v=63">
 </head>
 <body>
 <header class="appbar">
@@ -169,6 +169,7 @@
         <button type="button" class="tb-btn" data-cmd="insertUnorderedList" title="Bulleted list"><i class="material-icons">format_list_bulleted</i></button>
         <button type="button" class="tb-btn" data-cmd="insertOrderedList" title="Numbered list"><i class="material-icons">format_list_numbered</i></button>
         <button type="button" class="tb-btn" data-cmd="removeFormat" title="Clear formatting"><i class="material-icons">format_clear</i></button>
+        <button type="button" class="tb-btn tb-table" title="Insert table"><i class="material-icons">grid_on</i></button>
         <span class="tb-sep"></span>
         <button type="button" class="tb-btn" id="rAttach" title="Attach files"><i class="material-icons">attach_file</i></button>
         <span id="replySaveStatus" class="save-status"></span>
@@ -215,6 +216,7 @@
       <button type="button" class="tb-btn" data-cmd="indent" title="Indent"><i class="material-icons">format_indent_increase</i></button>
       <button type="button" class="tb-btn" data-cmd="outdent" title="Outdent"><i class="material-icons">format_indent_decrease</i></button>
       <button type="button" class="tb-btn" data-cmd="removeFormat" title="Clear formatting"><i class="material-icons">format_clear</i></button>
+      <button type="button" class="tb-btn tb-table" title="Insert table"><i class="material-icons">grid_on</i></button>
       <span class="tb-sep"></span>
       <button type="button" class="tb-btn" id="cAttach" title="Attach files"><i class="material-icons">attach_file</i></button>
     </div>
@@ -232,6 +234,21 @@
       <span id="composeSaveStatus" class="save-status"></span>
     </div>
   </div>
+</div>
+
+<!-- Table picker: drag over the grid to choose a size, click to insert -->
+<div class="table-pop" id="tablePop" hidden>
+  <div class="tp-grid" id="tpGrid"></div>
+  <div class="tp-size" id="tpSize">Insert table</div>
+</div>
+<!-- Table bar: shows while the caret is in a table cell of an editor -->
+<div class="table-bar" id="tableBar" hidden>
+  <button type="button" data-op="addRow" title="Add a row below"><i class="material-icons">add</i>Row</button>
+  <button type="button" data-op="addCol" title="Add a column to the right"><i class="material-icons">add</i>Column</button>
+  <button type="button" data-op="delRow" title="Delete this row"><i class="material-icons">remove</i>Row</button>
+  <button type="button" data-op="delCol" title="Delete this column"><i class="material-icons">remove</i>Column</button>
+  <button type="button" data-op="toggleHeader" title="Turn the heading row on or off">Heading</button>
+  <button type="button" data-op="delTable" class="danger" title="Delete the table"><i class="material-icons">delete</i></button>
 </div>
 
 <!-- Link bubble: insert a link, or edit/open/remove one you clicked in an editor -->
@@ -377,6 +394,7 @@
 
 <script>window.OPEN_THREAD = {{ open_thread|tojson }};</script>
 <script src="/shared/linkify.js?v=1"></script>
-<script src="/static/app.js?v=76"></script>
+<script src="/static/tables.js?v=1"></script>
+<script src="/static/app.js?v=77"></script>
 </body>
 </html>

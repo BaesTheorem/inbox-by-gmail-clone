@@ -134,6 +134,7 @@ same 6,000. Thus one minute holds approximately 120 message gets.
   100, capped at 500/page). Metadata fetched in chunked batches of 50 (Gmail's batch cap).
   Applies to inbox, snoozed, done, and search; live-sync refresh keeps the loaded depth.
 - Compose + inline reply (Gmail API send, threaded)
+- Tables in compose and reply (`static/tables.js`): a grid button in the toolbar inserts one, Tab moves from cell to cell and adds a row after the last cell, and a small bar over the table adds or deletes rows and columns and sets the heading row. Each table carries the legacy attributes (`border`, `cellpadding`, `bgcolor`) that Outlook's Word renderer reads, plus inline styles on every cell for readers that drop `<style>` blocks, so it needs no stylesheet. A pasted table with no border of its own gets the same look, and a Markdown pipe table pasted as plain text becomes a real table. The plain text part of the message holds the cells with tabs between them. Tests: `tests/test_tables.py` (Playwright; `TABLES_ENGINE=webkit` for the Mac window's engine) and `tests/test_table_mime.py`. The iPhone and Android compose screens are plain text and have no tables.
 - A reply carries the message it answers below your text as Gmail's quoted block, so a
   person you add to the recipients can read what the reply is about
 - Reply recipients as To / Cc / Bcc chips: the Reply and Reply-all buttons load a preset

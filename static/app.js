@@ -1645,6 +1645,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   const helpO = $("#helpOverlay");
   if (!$("#cmdkOverlay").hidden) { $("#cmdkOverlay").hidden = true; return; }
+  if (!$("#tablePop").hidden) { closeTablePop(); return; }
   if (!$("#acDropdown").hidden) { $("#acDropdown").hidden = true; return; }
   if (!$("#scheduleMenu").hidden) { $("#scheduleMenu").hidden = true; return; }
   if (!$("#snoozeMenu").hidden) { $("#snoozeMenu").hidden = true; return; }
@@ -1871,8 +1872,10 @@ function editorPaste(e, el) {
     document.execCommand("createLink", false, hrefFor(trimUrl(bare)));
     return;
   }
-  if (html) document.execCommand("insertHTML", false, stripDangerousHtml(html));
-  else if (text) document.execCommand("insertHTML", false, linkifyText(text));
+  // Tables arrive dressed for mail: a bare pasted one gets borders, and a Markdown pipe
+  // table in plain text becomes a real one (static/tables.js).
+  if (html) document.execCommand("insertHTML", false, InboxTables.normalizeHtml(stripDangerousHtml(html)));
+  else if (text) document.execCommand("insertHTML", false, InboxTables.markdownToHtml(text, linkifyText) || linkifyText(text));
 }
 
 // ---------- Link popover (insert / edit a link) ----------
@@ -1978,6 +1981,18 @@ EDITOR_IDS.forEach((id) => {
       if (e.shiftKey && (k === "7" || k === "8")) {
         e.preventDefault();
         document.execCommand(k === "7" ? "insertOrderedList" : "insertUnorderedList", false, null);
+        return;
+      }
+    }
+    // Tab walks the cells of a table; past the last cell it adds a row.
+    if (e.key === "Tab" && !mod && !e.altKey) {
+      const cell = cellAtCaret(el);
+      if (cell) {
+        e.preventDefault(); e.stopPropagation();
+        autolinkAtCaret(false);
+        let to = InboxTables.nextCell(cell, e.shiftKey);
+        if (!to && !e.shiftKey) { to = InboxTables.addRow(cell).parentElement.cells[0]; tableChanged(el); }
+        if (to) caretInto(to);
         return;
       }
     }
@@ -2132,6 +2147,130 @@ document.querySelectorAll(".tb-link").forEach((b) => {
     if (ed) openLinkPop(ed, currentLinkAtCaret(ed));
   });
 });
+// ---------- Tables ----------
+// The markup and the structure edits live in static/tables.js. This is the picker, the
+// bar that follows the caret through a table, and the caret moves.
+const TP_COLS = 8, TP_ROWS = 6;
+let tableEditor = null;
+const editorOf = (node) => EDITOR_IDS.map((i) => document.getElementById(i)).find((e) => e && node && e.contains(node)) || null;
+function cellAtCaret(el) {
+  const sel = window.getSelection();
+  if (!sel || !sel.anchorNode || !el || !el.contains(sel.anchorNode)) return null;
+  const n = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+  const cell = n && n.closest("td,th");
+  return cell && el.contains(cell) ? cell : null;
+}
+function caretInto(cell) {
+  const r = document.createRange();
+  r.selectNodeContents(cell);
+  // An empty cell holds one <br>; a caret after it sits on a second, unseen line.
+  const empty = !cell.textContent && cell.childNodes.length === 1 && cell.firstChild.nodeName === "BR";
+  r.collapse(empty);
+  const sel = window.getSelection();
+  sel.removeAllRanges(); sel.addRange(r);
+}
+function tableChanged(ed) {
+  if (ed) ed.dispatchEvent(new Event("input", { bubbles: true }));  // autosave sees it
+  syncTableBar();
+}
+function closeTablePop() { $("#tablePop").hidden = true; tableEditor = null; }
+function paintTablePop(rows, cols) {
+  $("#tpGrid").querySelectorAll("i").forEach((c) => c.classList.toggle("on", +c.dataset.r <= rows && +c.dataset.c <= cols));
+  $("#tpSize").textContent = rows ? `${cols} × ${rows}` : "Insert table";
+}
+function insertTable(ed, rows, cols) {
+  const sel = window.getSelection();
+  if (!sel.rangeCount || !ed.contains(sel.anchorNode)) {       // never focused: go to the end
+    ed.focus();
+    const r = document.createRange();
+    r.selectNodeContents(ed); r.collapse(false);
+    sel.removeAllRanges(); sel.addRange(r);
+  }
+  // The marker finds the table again after the browser has placed it. The empty line
+  // after the table is the way out of it: without one, a table at the end of the body
+  // leaves no place to put the caret below it.
+  const marked = InboxTables.html(rows, cols, true).replace("<table", '<table data-new="1"');
+  document.execCommand("insertHTML", false, marked + "<div><br></div>");
+  const t = ed.querySelector("table[data-new]");
+  if (t) {
+    t.removeAttribute("data-new");
+    caretInto(t.rows[0].cells[0]);
+  }
+  tableChanged(ed);
+}
+(function buildTablePop() {
+  const grid = $("#tpGrid");
+  for (let r = 1; r <= TP_ROWS; r++) for (let c = 1; c <= TP_COLS; c++) {
+    const cell = document.createElement("i");
+    cell.dataset.r = r; cell.dataset.c = c;
+    grid.appendChild(cell);
+  }
+  grid.addEventListener("mouseover", (e) => { if (e.target.dataset.r) paintTablePop(+e.target.dataset.r, +e.target.dataset.c); });
+  grid.addEventListener("mouseleave", () => paintTablePop(0, 0));
+  // mousedown + preventDefault everywhere here, so the caret never leaves the editor.
+  $("#tablePop").addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    const ed = tableEditor;
+    if (!e.target.dataset.r || !ed) return;
+    closeTablePop();
+    insertTable(ed, +e.target.dataset.r, +e.target.dataset.c);
+  });
+  document.querySelectorAll(".tb-table").forEach((b) => b.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    const ed = editorForToolbar(b), pop = $("#tablePop");
+    if (!pop.hidden && tableEditor === ed) { closeTablePop(); return; }
+    tableEditor = ed;
+    paintTablePop(0, 0);
+    pop.hidden = false;
+    const rect = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    pop.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8)) + "px";
+    const below = rect.bottom + 6;
+    pop.style.top = (below + h > window.innerHeight - 8 ? Math.max(8, rect.top - h - 6) : below) + "px";
+  }));
+  document.addEventListener("mousedown", (e) => {
+    if (!$("#tablePop").hidden && !e.target.closest("#tablePop, .tb-table")) closeTablePop();
+  });
+  $("#tableBar").addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    const b = e.target.closest("[data-op]");
+    const sel = window.getSelection();
+    const ed = editorOf(sel && sel.anchorNode), cell = cellAtCaret(ed);
+    if (!b || !cell) return;
+    const op = b.dataset.op;
+    let to = null;
+    if (op === "delTable") cell.closest("table").remove();
+    else if (op === "addRow" || op === "addCol") { InboxTables[op](cell); to = cell; }
+    else to = InboxTables[op](cell);
+    if (to) caretInto(to);
+    else {                                   // the table went: the caret goes back to the body
+      ed.focus();
+      if (!ed.contains(window.getSelection().anchorNode)) {
+        const r = document.createRange();
+        r.selectNodeContents(ed); r.collapse(false);
+        sel.removeAllRanges(); sel.addRange(r);
+      }
+    }
+    tableChanged(ed);
+  });
+  window.addEventListener("resize", syncTableBar);
+  document.addEventListener("scroll", syncTableBar, true);      // editors scroll on their own
+})();
+// The bar sits over the top edge of the table that holds the caret.
+function syncTableBar() {
+  const bar = $("#tableBar");
+  const sel = window.getSelection();
+  const ed = editorOf(sel && sel.anchorNode), cell = cellAtCaret(ed);
+  const rect = cell && cell.closest("table").getBoundingClientRect();
+  const box = ed && ed.getBoundingClientRect();
+  if (!rect || !rect.width || rect.bottom < box.top || rect.top > box.bottom) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const w = bar.offsetWidth, h = bar.offsetHeight;
+  bar.style.left = Math.max(8, Math.min(Math.max(rect.left, box.left), window.innerWidth - w - 8)) + "px";
+  const above = Math.max(rect.top, box.top) - h - 6;
+  bar.style.top = (above < 8 ? Math.min(rect.bottom, box.bottom) + 6 : above) + "px";
+}
+document.addEventListener("selectionchange", syncTableBar);
+
 // Keep the toolbar buttons lit for whatever the caret is sitting in. A format toggled
 // at a bare caret changes only the typing style: the selection does not move, so no
 // selectionchange fires, and each place that runs a command must call this itself.

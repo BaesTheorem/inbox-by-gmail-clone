@@ -289,6 +289,24 @@ body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 /* Lit while the caret sits inside that formatting */
 .tb-btn.on{background:rgba(66,133,244,.14);color:var(--inbox-blue)}
 
+/* Tables in the editors. The look that is SENT is inline on the elements (static/tables.js);
+   these rules are for editing only. */
+.compose-body table,.reply-body table,.settings-sig table{margin:6px 0}
+.compose-body td,.compose-body th,.reply-body td,.reply-body th,.settings-sig td,.settings-sig th{min-width:56px}
+.table-pop{position:fixed;z-index:95;background:var(--bg-card);border:1px solid var(--divider);border-radius:8px;
+  box-shadow:0 8px 30px rgba(0,0,0,.28);padding:10px}
+.tp-grid{display:grid;grid-template-columns:repeat(8,18px);gap:3px}
+.tp-grid i{width:18px;height:18px;border:1px solid var(--divider);border-radius:2px;cursor:pointer}
+.tp-grid i.on{background:rgba(66,133,244,.22);border-color:var(--inbox-blue)}
+.tp-size{margin-top:8px;font-size:12px;color:var(--text-secondary);text-align:center}
+.table-bar{position:fixed;z-index:94;display:flex;align-items:center;gap:2px;background:var(--bg-card);
+  border:1px solid var(--divider);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:3px}
+.table-bar button{display:inline-flex;align-items:center;gap:2px;font:inherit;font-size:12px;height:26px;padding:0 8px;
+  border:0;border-radius:5px;background:none;color:var(--text-secondary);cursor:pointer;white-space:nowrap}
+.table-bar button:hover{background:rgba(127,127,127,.16);color:var(--text-primary)}
+.table-bar button.danger:hover{color:var(--fab-red)}
+.table-bar .material-icons{font-size:15px}
+
 /* Link bubble (insert / edit a link in any editor) */
 .link-pop{position:fixed;z-index:95;width:330px;max-width:92vw;background:var(--bg-card);border:1px solid var(--divider);
   border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.28);padding:12px}
